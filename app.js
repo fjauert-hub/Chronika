@@ -2,7 +2,7 @@
 /* Chronika – Oberfläche: Ansichten, Profile, Bearbeiten, Sync */
 const $ = s => document.querySelector(s);
 const ic = n => Icons.svg(n);
-const VERSION = 'Chronika v2';
+const VERSION = 'Chronika v3';
 
 const UI = { view: 'timeline', sel: null, q: '', etype: 'event', ed: null, open: {} };
 try { const v = localStorage.getItem('ch.ui.view'); if (v) UI.view = v; } catch (e) { /* privat */ }

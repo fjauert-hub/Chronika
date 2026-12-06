@@ -20,8 +20,8 @@ const Demo = (() => {
     ['epoch', 'ep-exil', 'Babylonisches Exil', A(-586), A(-538), { color: 'gray' }],
     ['epoch', 'ep-nachexil', 'Nach dem Exil', A(-538), ca(-430), { color: 'teal' }],
     ['epoch', 'ep-zwischen', 'Zwischen den Testamenten', ca(-430), ca(-5), { color: 'gray' }],
-    ['epoch', 'ep-jesus', 'Leben Jesu', R('jesus', 0), R('kreuz', 0), { color: 'red' }],
-    ['epoch', 'ep-gemeinde', 'Urgemeinde', R('kreuz', 0), ca(100), { color: 'blue' }],
+    ['epoch', 'ep-jesus', 'Leben Jesu', R('jesus', 0), R('tod', 0), { color: 'red' }],
+    ['epoch', 'ep-gemeinde', 'Urgemeinde', R('tod', 0), ca(100), { color: 'blue' }],
 
     /* Patriarchen */
     ['person', 'abraham', 'Abraham', ca(-2166), age(175), { group: 'Patriarchen', alias: 'Abram', meaning: 'Vater vieler Völker', roles: 'Patriarch, Prophet', refs: '1. Mose 11,26–25,11; Römer 4; Hebräer 11,8–19',
@@ -85,8 +85,8 @@ const Demo = (() => {
     /* Neues Testament */
     ['person', 'johannesT', 'Johannes der Täufer', ca(-6), ca(29), { group: 'Neues Testament', roles: 'Prophet, Wegbereiter', refs: 'Lukas 1; 3; Matthäus 3; 14', rel: [{ type: 'verwandt', id: 'demo-jesus' }] }],
     ['person', 'maria', 'Maria', ca(-20, 5), null, { group: 'Neues Testament', roles: 'Mutter Jesu', refs: 'Lukas 1–2; Johannes 19,25' }],
-    ['person', 'jesus', 'Jesus', ca(-5, 1), R('kreuz', 0), { group: 'Neues Testament', alias: 'Christus, Jesus von Nazareth', meaning: 'Jahwe rettet', roles: 'Messias, Sohn Gottes', refs: 'Matthäus; Markus; Lukas; Johannes', color: 'red',
-      rel: [{ type: 'mutter', id: 'demo-maria' }], links: ['demo-taufe', 'demo-kreuz'] }],
+    ['person', 'jesus', 'Jesus', ca(-5, 1), R('tod', 0), { group: 'Neues Testament', alias: 'Christus, Jesus von Nazareth', meaning: 'Jahwe rettet', roles: 'Messias, Sohn Gottes', refs: 'Matthäus; Markus; Lukas; Johannes', color: 'red',
+      rel: [{ type: 'mutter', id: 'demo-maria' }], links: ['demo-taufe', 'demo-tod'] }],
     ['person', 'petrus', 'Petrus', ca(-1, 5), ca(66), { group: 'Neues Testament', alias: 'Simon, Kephas', roles: 'Apostel', refs: 'Evangelien; Apostelgeschichte 1–15; 1.–2. Petrus', rel: [{ type: 'lehrer', id: 'demo-jesus' }] }],
     ['person', 'johannesA', 'Johannes (Apostel)', ca(6, 5), ca(98, 5), { group: 'Neues Testament', roles: 'Apostel', refs: 'Johannes; 1.–3. Johannes; Offenbarung', rel: [{ type: 'lehrer', id: 'demo-jesus' }] }],
     ['person', 'paulus', 'Paulus', ca(5, 5), ca(67), { group: 'Neues Testament', alias: 'Saulus', roles: 'Apostel, Missionar', refs: 'Apostelgeschichte 7–28; Briefe' }],
@@ -97,7 +97,7 @@ const Demo = (() => {
     ['period', 'r-salomo', 'Regierung Salomos', A(-970), A(-930), { group: 'Regierungszeiten', color: 'purple' }],
     ['period', 'josef-aeg', 'Josef in Ägypten', R('josef', 17), R('josef', 0, 'end'), { group: 'Abschnitte', color: 'orange' }],
     ['period', 'missionsreisen', 'Missionsreisen des Paulus', ca(46), ca(57), { group: 'Abschnitte', color: 'blue', refs: 'Apostelgeschichte 13–21' }],
-    ['period', 'wirken-jesu', 'Öffentliches Wirken Jesu', R('taufe', 0), R('kreuz', 0), { group: 'Abschnitte', color: 'red' }],
+    ['period', 'wirken-jesu', 'Öffentliches Wirken Jesu', R('taufe', 0), R('tod', 0), { group: 'Abschnitte', color: 'red' }],
 
     /* Ereignisse */
     ['event', 'berufung', 'Berufung Abrams', R('abraham', 75), null, { refs: '1. Mose 12,1–4', links: ['demo-abraham'] }],
@@ -114,8 +114,8 @@ const Demo = (() => {
     ['event', 'mauer', 'Mauer Jerusalems vollendet', A(-444, { ca: true }), null, { refs: 'Nehemia 6,15' }],
     ['event', 'geburt', 'Geburt Jesu', R('jesus', 0), null, { refs: 'Matthäus 1–2; Lukas 2' }],
     ['event', 'taufe', 'Taufe Jesu', ca(26, 2), null, { refs: 'Matthäus 3,13–17' }],
-    ['event', 'kreuz', 'Kreuzigung und Auferstehung', ca(30, 3), null, { color: 'red', refs: 'Matthäus 26–28; Johannes 18–20' }],
-    ['event', 'pfingsten', 'Pfingsten', R('kreuz', 0), null, { refs: 'Apostelgeschichte 2' }],
+    ['event', 'tod', 'Tod am Pfahl und Auferstehung', ca(30, 3), null, { color: 'red', refs: 'Matthäus 26–28; Johannes 18–20; Apostelgeschichte 5,30' }],
+    ['event', 'pfingsten', 'Pfingsten', R('tod', 0), null, { refs: 'Apostelgeschichte 2' }],
     ['event', 'damaskus', 'Bekehrung des Paulus', ca(34, 2), null, { refs: 'Apostelgeschichte 9', links: ['demo-paulus'] }],
     ['event', 'tempel70', 'Zerstörung des Tempels', A(70), null, { color: 'red' }]
   ];
