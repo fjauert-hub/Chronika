@@ -103,7 +103,7 @@ const TL = (() => {
   function clusterLabel(items) {
     const t = {}; items.forEach(i => { t[i.type] = (t[i.type] || 0) + 1; });
     const ks = Object.keys(t);
-    if (ks.length === 1) return items.length + ' ' + TYPES[ks[0]].many;
+    if (ks.length === 1) return items.length + ' ' + (items.length === 1 ? TYPES[ks[0]].one : TYPES[ks[0]].many);
     return items.length + ' Einträge';
   }
   function relayout(smooth) {
@@ -214,14 +214,14 @@ const TL = (() => {
         el.style.setProperty('--wh', wh.toFixed(1) + 'px');
         el.classList.toggle('gone', c < -300 || c > w + 50);
         return;
-      } else { x0 = X(n.sp.s.lo); x1 = X(n.sp.e.hi + 1); }
+      } else { x0 = X(n.sp.s.lo); x1 = X((n.sp.e || n.sp.s).hi + 1); }
       const width = Math.max(6, x1 - x0);
       el.classList.toggle('gone', x0 + width < -300 || x0 > w + 50);
       el.style.transform = 'translateX(' + x0.toFixed(1) + 'px)';
       el.style.width = width.toFixed(1) + 'px';
       if (n.sp) {
         /* unscharfe Ränder bei ungefähren Daten */
-        const s = n.sp.s, e = n.sp.e;
+        const s = n.sp.s, e = n.sp.e || n.sp.s;
         let fl = (s.hi - s.lo) * V.ppy, fr = (e.hi - e.lo) * V.ppy;
         if (s.ca && !s.pm) fl = Math.min(28, width * 0.18);
         if (e.ca && !e.pm) fr = Math.min(28, width * 0.18);

@@ -210,6 +210,8 @@ function layout(ppy, opt) {
     const a0 = x.sp.s.lo, a1 = x.sp.point ? x.sp.s.hi + 1 : x.sp.e.hi + 1;
     const barPx = (a1 - a0) * ppy;
     const lw = labelW(x.it);
+    /* Epochen: Beschriftung immer im Band (wird notfalls gekürzt), damit aufeinanderfolgende Epochen in eine Zeile passen */
+    if (x.it.type === 'epoch' && !x.sp.point) return { a0: x.sp.s.a, a1: x.sp.e.a + 0.5, inside: true };
     const inside = !x.sp.point && barPx >= lw;
     const extra = inside ? 0 : (x.sp.point ? lw + 14 : lw + 8) / ppy;
     return { a0: a0 - (x.sp.point ? 8 / ppy : 0), a1: a1 + extra + 6 / ppy, inside };
@@ -243,7 +245,11 @@ function layout(ppy, opt) {
     epochs.forEach(x => { x.f = foot(x); });
     const p = pack(epochs, 3);
     epochs.forEach(x => { if (x.lane === undefined) return; nodes.push({ kind: 'epoch', it: x.it, sp: x.sp, y: y + x.lane * (LANE.epoch + LANE.gap), h: LANE.epoch, inside: x.f.inside }); });
-    clusters(p.over).forEach((c, i) => nodes.push({ kind: 'cluster', key: 'ce' + i, items: c.items, a0: c.a0, a1: c.a1, y: y + 2 * (LANE.epoch + LANE.gap), h: LANE.epoch }));
+    clusters(p.over).forEach((c, i) => {
+      const yy = y + 2 * (LANE.epoch + LANE.gap);
+      if (c.items.length === 1) { const x = epochs.find(z => z.it === c.items[0]); nodes.push({ kind: 'epoch', it: x.it, sp: x.sp, y: yy, h: LANE.epoch, inside: true }); }
+      else nodes.push({ kind: 'cluster', key: 'ce' + i, items: c.items, a0: c.a0, a1: c.a1, y: yy, h: LANE.epoch });
+    });
     y += Math.min(p.lanes + (p.over.length ? 1 : 0), 3) * (LANE.epoch + LANE.gap) + 8;
   }
   rows.push({ kind: 'epochs', y: 0, h: y });

@@ -2,7 +2,7 @@
 /* Chronika – Oberfläche: Ansichten, Profile, Bearbeiten, Sync */
 const $ = s => document.querySelector(s);
 const ic = n => Icons.svg(n);
-const VERSION = 'Chronika v1';
+const VERSION = 'Chronika v2';
 
 const UI = { view: 'timeline', sel: null, q: '', etype: 'event', ed: null, open: {} };
 try { const v = localStorage.getItem('ch.ui.view'); if (v) UI.view = v; } catch (e) { /* privat */ }
@@ -57,7 +57,8 @@ function itemRow(it, extra) {
 function emptyHtml() {
   return '<div class="card empty-card"><div class="big">' + ic('timeline') + '</div><h3>Deine Zeitleiste ist noch leer</h3>' +
     '<p class="muted">Lege Epochen, Zeitabschnitte, Ereignisse und Personen an. Daten kannst du als Jahreszahl oder relativ zu anderen Einträgen angeben.</p>' +
-    '<div class="add-grid">' + Object.keys(TYPES).map(t => '<button class="btn tinted" data-act="new" data-v="' + t + '">' + typeIcon(t) + TYPES[t].one + '</button>').join('') + '</div></div>';
+    '<div class="add-grid">' + Object.keys(TYPES).map(t => '<button class="btn tinted" data-act="new" data-v="' + t + '">' + typeIcon(t) + TYPES[t].one + '</button>').join('') + '</div>' +
+    '<button class="btn demo-btn" data-act="demoon">' + ic('sparkles') + 'Beispieldaten zum Ausprobieren</button></div>';
 }
 
 /* ---------- Rendern ---------- */
@@ -149,6 +150,11 @@ function moreHtml() {
     '<button class="lrow act" data-act="export">' + ic('download') + '<span class="grow">Als Datei sichern</span></button>' +
     '<label class="lrow act">' + ic('upload') + '<span class="grow">Aus Datei ergänzen</span><input id="importFile" type="file" accept="application/json,.json" hidden></label></div>' +
     '<p class="note">Beim Ergänzen werden Einträge zusammengeführt, nichts wird überschrieben, was neuer ist.</p>';
+  const dn = Demo.count();
+  h += '<h2>Beispieldaten</h2><div class="list">' +
+    (dn ? '<button class="lrow act danger" data-act="demooff">' + ic('trash') + '<span class="grow">Beispieldaten entfernen<small>' + dn + ' Einträge</small></span></button>'
+      : '<button class="lrow act" data-act="demoon">' + ic('sparkles') + '<span class="grow">Beispieldaten laden<small>Epochen, Personen und Ereignisse zum Ausprobieren</small></span></button>') +
+    '</div><p class="note">Beispieldaten sind markiert und lassen sich jederzeit vollständig entfernen. Deine eigenen Einträge bleiben dabei erhalten.</p>';
   h += '<h2>Bedienung</h2><div class="card help">' +
     '<p><b>Zoomen:</b> mit zwei Fingern, auf dem Mac mit dem Trackpad oder ⌥ + Mausrad, Doppeltippen, Tasten + und −.</p>' +
     '<p><b>Verschieben:</b> seitlich wischen oder ziehen, Pfeiltasten. <b>0</b> zeigt alles.</p>' +
@@ -612,6 +618,11 @@ document.addEventListener('click', e => {
     }
     case 'syncoff': if (confirm('Verbindung trennen? Die Daten auf diesem Gerät bleiben erhalten.')) { Sync.setCfg(Object.assign(Sync.cfg(), { repo: '', token: '' })); syncUi(); render(); } break;
     case 'backups': openBackups(); break;
+    case 'demoon': {
+      if (Sync.enabled() && !confirm('Beispieldaten laden? Sie werden auch in dein Repo synchronisiert, lassen sich aber jederzeit wieder entfernen.')) break;
+      const n = Demo.load(); closeSheet(); UI.view = 'timeline'; render(); TL.fit(true); toast(n + ' Beispiel-Einträge geladen'); break;
+    }
+    case 'demooff': if (confirm('Alle Beispieldaten entfernen? Auch bearbeitete Beispiel-Einträge werden gelöscht, deine eigenen bleiben.')) { const n = Demo.remove(); closeDetail(); TL.relayout(true); rerenderKeep(); toast(n + ' Beispiel-Einträge entfernt'); } break;
     case 'restore':
       Sync.loadAt(v).then(b => {
         const n = Object.keys(b.items || {}).length;
