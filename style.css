@@ -205,7 +205,7 @@ main > * { max-width: var(--content); margin-left: auto; margin-right: auto; }
 .tn:hover::before { filter: brightness(1.04) saturate(1.1); }
 
 .gh {
-  position: absolute; left: calc(8px + var(--sal)); z-index: 4; height: 26px; margin-top: 4px; display: flex; align-items: center; gap: 4px; padding: 0 10px 0 6px;
+  position: absolute; left: calc(12px + var(--sal)); z-index: 4; height: 26px; margin-top: 4px; display: flex; align-items: center; gap: 4px; padding: 0 10px 0 6px;
   border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--label);
   background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 1px 4px rgba(0, 0, 0, 0.08);
 }
@@ -218,6 +218,26 @@ main > * { max-width: var(--content); margin-left: auto; margin-right: auto; }
 .tl-tools button .ic { stroke-width: 2.2; }
 .tl-tools button:active { background: var(--fill2); }
 @media (min-width: 1000px) { .tl-tools { bottom: 18px; } }
+/* Weiche Ränder links und rechts: nichts wird hart abgeschnitten */
+.tl-axis, .tl-scroll {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+}
+/* Mac / iPad quer: Zeitleiste als eigenes, abgerundetes Feld neben der Seitenleiste */
+@media (min-width: 1000px) {
+  #top { padding-left: 34px; padding-bottom: 12px; }
+  #tl {
+    margin: 0 calc(10px + var(--sar)) 10px 14px; border-radius: 26px; overflow: hidden;
+    background: var(--bg2); box-shadow: 0 0 0 0.5px var(--sep), 0 6px 24px rgba(0, 0, 0, 0.06);
+  }
+  .tl-axis { height: 34px; background: color-mix(in srgb, var(--bg2) 92%, var(--label) 3%); }
+  .tl-axis span { top: 9px; }
+  .tn.pt .dot { box-shadow: 0 0 0 2.5px var(--bg2), 0 1px 3px rgba(0, 0, 0, 0.25); }
+  .tn.pt .lbl { text-shadow: 0 0 3px var(--bg2), 0 0 6px var(--bg2); }
+  .tl-tools { right: 16px; bottom: 16px; }
+  body:has(#detail.open) .tl-tools { right: calc(min(410px, 46vw) + 24px); }
+}
+@media (min-width: 1000px) and (prefers-color-scheme: dark) { #tl { background: #121214; box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.08); } .tn.pt .dot { box-shadow: 0 0 0 2.5px #121214; } .tn.pt .lbl { text-shadow: 0 0 3px #121214, 0 0 6px #121214; } }
 body:has(#detail.open) .tl-tools { right: calc(min(410px, 46vw) + 30px); }
 @media (max-width: 759px) { body:has(#detail.open) .tl-tools { right: 12px; } }
 .tl-empty { position: absolute; inset: 40px 16px auto; z-index: 6; max-width: 520px; margin: 0 auto; }

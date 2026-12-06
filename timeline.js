@@ -226,6 +226,7 @@ const TL = (() => {
         if (s.ca && !s.pm) fl = Math.min(28, width * 0.18);
         if (e.ca && !e.pm) fr = Math.min(28, width * 0.18);
         fl = Math.min(fl, width * 0.45); fr = Math.min(fr, width * 0.45);
+        if (e.open) fr = width * 0.7;   /* Tod unbekannt: läuft weich aus */
         el.style.setProperty('--fl', fl.toFixed(1) + 'px'); el.style.setProperty('--fr', fr.toFixed(1) + 'px');
         el.classList.toggle('fz', fl > 0.5 || fr > 0.5);
         /* Beschriftung bleibt sichtbar, wenn der Balken links aus dem Bild läuft */
@@ -252,7 +253,7 @@ const TL = (() => {
         moved = false;
         pan = { x0: e.clientX, y0: e.clientY, a0: V.a0, st: scroller.scrollTop, mouse: e.pointerType === 'mouse', axis: null };
         lastT = performance.now(); lastX = e.clientX; vel = 0;
-        if (pan.mouse) scroller.setPointerCapture(e.pointerId);
+        pan.id = e.pointerId;
       } else if (ptrs.size === 2) {
         const [p, q] = [...ptrs.values()];
         pinch = { d0: Math.hypot(p.x - q.x, p.y - q.y) || 1, ppy0: V.ppy, mid: (p.x + q.x) / 2, a: V.a0 + ((p.x + q.x) / 2 - scroller.getBoundingClientRect().left) / V.ppy };
@@ -276,6 +277,8 @@ const TL = (() => {
         if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
         pan.axis = pan.mouse ? 'both' : (Math.abs(dx) > Math.abs(dy) ? 'x' : 'y');
         moved = true; root.classList.add('panning');
+        /* Maus erst beim Ziehen festhalten – sonst landet ein einfacher Klick nicht beim Eintrag */
+        if (pan.mouse) { try { scroller.setPointerCapture(pan.id); } catch (err) { /* egal */ } }
       }
       if (pan.axis === 'y') return;   /* senkrecht übernimmt der Browser */
       V.a0 = pan.a0 - dx / V.ppy; clampView();
@@ -307,9 +310,10 @@ const TL = (() => {
     /* Tippen: Eintrag öffnen, Bündel aufzoomen, Gruppe ein-/ausklappen */
     scroller.addEventListener('click', e => {
       if (moved) { moved = false; return; }
-      const head = e.target.closest('.gh');
+      const tgt = (e.target === scroller || e.target === content) ? (document.elementFromPoint(e.clientX, e.clientY) || e.target) : e.target;
+      const head = tgt.closest('.gh');
       if (head) { toggleGroup(head.dataset.group); return; }
-      const el = e.target.closest('.tn');
+      const el = tgt.closest('.tn');
       const now = Date.now(), x = local(e);
       if (!el) {
         if (now - tapT < 320 && Math.abs(x - tapX) < 30) { zoomBy(2, x, true); tapT = 0; return; }

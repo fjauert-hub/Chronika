@@ -2,7 +2,7 @@
 /* Chronika – Oberfläche: Ansichten, Profile, Bearbeiten, Sync */
 const $ = s => document.querySelector(s);
 const ic = n => Icons.svg(n);
-const VERSION = 'Chronika v3';
+const VERSION = 'Chronika v5';
 
 const UI = { view: 'timeline', sel: null, q: '', etype: 'event', ed: null, open: {} };
 try { const v = localStorage.getItem('ch.ui.view'); if (v) UI.view = v; } catch (e) { /* privat */ }
@@ -323,6 +323,7 @@ function dateBlock(w) {
   } else if (mode === 'dur') {
     h += '<div class="drow"><input type="number" inputmode="numeric" min="0" data-w="' + w + '" data-df="off" placeholder="0" value="' + (D.off || '') + '"><span class="unit">Jahre nach ' + (d.type === 'person' ? 'der Geburt' : 'Beginn') + '</span></div>';
   }
+  if (mode === 'none' && w === 'end' && d.type === 'person') h += '<p class="hint">Tipp: Unter „Alter“ kannst du ein ungefähres Lebensalter eintragen und „ca.“ ankreuzen. Ohne Angabe läuft die Person auf der Zeitleiste weich aus.</p>';
   if (mode !== 'none') {
     h += '<div class="drow opts"><label class="tog"><input type="checkbox" data-w="' + w + '" data-df="ca"' + (D.ca ? ' checked' : '') + '><span></span>ca.</label>' +
       '<label class="pm">± <input type="number" inputmode="numeric" min="0" data-w="' + w + '" data-df="pm" placeholder="0" value="' + (D.pm || '') + '"> Jahre</label></div>' +

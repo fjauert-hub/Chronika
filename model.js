@@ -92,11 +92,20 @@ function span(it) {
   return { s, e, point: !e || (it.type === 'event' && !it.end) };
 }
 
+/* Für die Zeitleiste: Personen ohne Todesdatum als auslaufender Balken statt als Punkt */
+const OPEN_YEARS = 45;
+function tlSpan(it) {
+  const sp = span(it);
+  if (!sp || it.type !== 'person' || sp.e) return sp;
+  const a = sp.s.a + OPEN_YEARS;
+  return { s: sp.s, e: { a, lo: a, hi: a, ca: true, pm: 0, open: true }, point: false };
+}
 function fmtDate(r) { return r ? (r.ca ? 'ca. ' : '') + fmtYear(r.a) + (r.pm ? ' ±' + r.pm : '') : 'unbekannt'; }
 function fmtSpan(it) {
   const sp = span(it);
   if (!sp) return 'undatiert';
   const { s, e } = sp;
+  if (!e && it.type === 'person') return 'geb. ' + fmtDate(s);
   if (!e || (it.type === 'event' && !it.end)) return fmtDate(s);
   const same = eraOf(s.a) === eraOf(e.a);
   const left = (s.ca ? 'ca. ' : '') + fmtYear(s.a, same) + (s.pm ? ' ±' + s.pm : '');
@@ -203,7 +212,7 @@ function layout(ppy, opt) {
   const maxLanes = opt.maxLanes || 10, show = opt.show || {}, collapsed = opt.collapsed || {};
   const rows = [], nodes = [];
   let y = LANE.pad;
-  const vis = all().filter(it => show[it.type] !== false).map(it => ({ it, sp: span(it) })).filter(x => x.sp);
+  const vis = all().filter(it => show[it.type] !== false).map(it => ({ it, sp: tlSpan(it) })).filter(x => x.sp);
 
   /* Footprint in Jahren (inkl. Beschriftung bei aktuellem Maßstab) */
   const foot = x => {
