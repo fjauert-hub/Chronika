@@ -446,3 +446,7 @@ select { padding-right: 30px !important; background-image: url("data:image/svg+x
 
 @media (max-height: 500px) and (orientation: landscape) { #top h1, body[data-screen=timeline] #top h1 { font-size: 22px; } #top { padding-top: calc(var(--sat) + 4px); padding-bottom: 4px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* Sheets mit Suchfeld oben verankern: feste Höhe, damit bei wenigen Treffern nichts nach unten hinter die Tastatur rutscht */
+#sheet .panel:has(input[type="search"]) { min-height: 88dvh; }
+#sheet.modal .panel:has(input[type="search"]), #sheet.modal.tall .panel { min-height: min(860px, calc(100dvh - 48px)); }
