@@ -2,7 +2,7 @@
 /* Chronika – Oberfläche: Ansichten, Profile, Bearbeiten, Sync */
 const $ = s => document.querySelector(s);
 const ic = n => Icons.svg(n);
-const VERSION = 'Chronika v5';
+const VERSION = 'Chronika v6';
 
 const UI = { view: 'timeline', sel: null, q: '', etype: 'event', ed: null, open: {} };
 try { const v = localStorage.getItem('ch.ui.view'); if (v) UI.view = v; } catch (e) { /* privat */ }
@@ -99,7 +99,7 @@ function peopleHtml() {
   if (!list.length) return h + '<p class="note center">Nichts gefunden.</p>';
   const groups = {};
   list.forEach(it => { (groups[groupOf(it)] = groups[groupOf(it)] || []).push(it); });
-  Object.keys(groups).sort((a, b) => startA(groups[a][0]) - startA(groups[b][0]) || a.localeCompare(b, 'de')).forEach(g => {
+  Object.keys(groups).sort((a, b) => cmpA(groups[a][0], groups[b][0]) || a.localeCompare(b, 'de')).forEach(g => {
     h += '<h2>' + esc(g) + '<small>' + groups[g].length + '</small></h2><div class="list">' + groups[g].map(it => itemRow(it)).join('') + '</div>';
   });
   return h + '<button class="btn add-wide" data-act="new" data-v="person">' + ic('plus') + 'Person anlegen</button>';
@@ -117,7 +117,7 @@ function entriesHtml() {
     else {
       const groups = {};
       list.forEach(it => { (groups[groupOf(it)] = groups[groupOf(it)] || []).push(it); });
-      Object.keys(groups).sort((a, b) => startA(groups[a][0]) - startA(groups[b][0])).forEach(g => {
+      Object.keys(groups).sort((a, b) => cmpA(groups[a][0], groups[b][0]) || a.localeCompare(b, 'de')).forEach(g => {
         h += '<h2>' + esc(g) + '<small>' + groups[g].length + '</small></h2><div class="list">' + groups[g].map(it => itemRow(it)).join('') + '</div>';
       });
     }
@@ -207,7 +207,7 @@ function detailHtml(it) {
         (more ? '<button class="lrow act more" data-act="more" data-v="' + esc(key) + '"><span class="grow">Alle ' + arr.length + ' zeigen</span></button>' : '') + '</div>';
     };
     if (it.type === 'person') {
-      h += block('Zeitgenossen', overlaps(it, 'person'), x => x.ov > 0 ? x.ov + ' J. gemeinsam' : fmtSpan(x.it));
+      h += block('Zeitgenossen', overlaps(it, 'person'), x => x.ov > 0 && !x.open ? x.ov + ' J. gemeinsam' : fmtSpan(x.it));
       h += block('Ereignisse in seiner/ihrer Lebenszeit', overlaps(it, 'event'));
     } else if (it.type === 'event') {
       h += block('Lebende Personen', overlaps(it, 'person'));
@@ -415,8 +415,8 @@ function edField(el) {
     const w = el.dataset.w, D = d[w]; if (!D) return;
     const n = parseInt(el.value, 10);
     const f = el.dataset.df;
-    if (f === 'y') { const era = D.era || 'v'; D.y = n > 0 ? (era === 'v' ? -n : n) : null; }
-    else if (f === 'offAbs') { const neg = D.dir === 'vor'; D.off = (n > 0 ? n : 0) * (neg ? -1 : 1); }
+    if (f === 'y') { const era = D.era || (D.y > 0 ? 'n' : 'v'); D.y = n > 0 ? (era === 'v' ? -n : n) : null; }
+    else if (f === 'offAbs') { const neg = D.dir ? D.dir === 'vor' : (+D.off || 0) < 0; D.off = (n > 0 ? n : 0) * (neg ? -1 : 1); }
     else if (f === 'off') D.off = n > 0 ? n : 0;
     else if (f === 'ca') D.ca = el.checked;
     else if (f === 'pm') D.pm = n > 0 ? n : 0;
@@ -672,7 +672,7 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
   const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   if (e.key === 'Escape') {
-    if (typing) { document.activeElement.blur(); if (!UI.ed) return; }
+    if (typing) { document.activeElement.blur(); if (!UI.ed && !sheetOpen()) return; }
     if (UI.ed && UI.ed.picker) { const k = UI.ed.picker; UI.ed.picker = null; if (k.kind === 'ref') redrawDate(k.w); else redrawEditor(); return; }
     if (sheetOpen()) { if (UI.ed) { const back = sheetBack; UI.ed = null; if (back && !wide()) back(); else closeSheet(); } else closeSheet(); return; }
     if (UI.sel) closeDetail();
@@ -688,6 +688,35 @@ document.addEventListener('keydown', e => {
 
 $('#main').addEventListener('scroll', e => { $('#top').classList.toggle('scrolled', e.target.scrollTop > 4); }, { passive: true });
 mqWide.addEventListener('change', () => { if (UI.sel) { const id = UI.sel; closeSheet(); closeDetail(); openItem(id, 'timeline'); } });
+
+/* Sheet wie bei iOS mit dem Finger nach unten wegziehen */
+(function sheetDrag() {
+  const sh = $('#sheet'), panel = sh.querySelector('.panel');
+  let y0 = 0, dy = 0, on = false, live = false, t0 = 0;
+  panel.addEventListener('touchstart', e => {
+    on = false;
+    if (sh.classList.contains('modal') || e.touches.length > 1 || UI.ed) return;
+    if (!e.target.closest('.grab-zone') && (panel.scrollTop > 0 || e.target.closest('input, textarea, select'))) return;
+    on = true; live = false; y0 = e.touches[0].clientY; dy = 0; t0 = Date.now();
+  }, { passive: true });
+  panel.addEventListener('touchmove', e => {
+    if (!on) return;
+    dy = e.touches[0].clientY - y0;
+    if (!live) { if (dy < -4 || panel.scrollTop > 0) { on = false; return; } if (dy < 6) return; live = true; panel.style.transition = 'none'; }
+    e.preventDefault();
+    panel.style.transform = 'translateY(' + Math.max(0, dy - 6) + 'px)';
+  }, { passive: false });
+  const end = () => {
+    if (!on) return; on = false;
+    if (!live) return;
+    panel.style.transition = '';
+    const go = dy > Math.min(150, panel.offsetHeight * 0.28) || (dy > 50 && Date.now() - t0 < 260);
+    panel.style.transform = '';
+    if (go) closeSheet();
+  };
+  panel.addEventListener('touchend', end);
+  panel.addEventListener('touchcancel', end);
+})();
 
 /* ---------- Start ---------- */
 Icons.hydrate();

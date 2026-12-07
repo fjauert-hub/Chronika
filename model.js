@@ -133,29 +133,32 @@ function relationsOf(it) {
   const add = (type, id) => { const k = type + '|' + id; if (!seen.has(k) && get(id)) { seen.add(k); out.push({ type, id }); } };
   (it.rel || []).forEach(r => add(r.type, r.id));
   all().forEach(o => (o.rel || []).forEach(r => { if (r.id === it.id && REL[r.type]) add(REL[r.type].inv, o.id); }));
-  return out.sort((a, b) => REL_ORDER.indexOf(a.type) - REL_ORDER.indexOf(b.type) || (startA(get(a.id)) - startA(get(b.id))));
+  return out.sort((a, b) => REL_ORDER.indexOf(a.type) - REL_ORDER.indexOf(b.type) || cmpA(get(a.id), get(b.id)));
 }
 function linksOf(it) {
   const ids = new Set(it.links || []);
   all().forEach(o => { if ((o.links || []).indexOf(it.id) >= 0) ids.add(o.id); });
   ids.delete(it.id);
-  return [...ids].map(get).filter(Boolean).sort((a, b) => startA(a) - startA(b));
+  return [...ids].map(get).filter(Boolean).sort(cmpA);
 }
 function startA(it) { const s = it && resolve(it, 'start'); return s ? s.a : Infinity; }
+/* Sortieren nach Beginn; Einträge ohne Datum ans Ende (ohne NaN) */
+function cmpA(a, b) { const x = startA(a), y = startA(b); return x === y ? 0 : x < y ? -1 : 1; }
 /* Einträge, deren Datum von diesem abhängt */
 function dependents(it) {
   return all().filter(o => [o.start, o.end].some(D => D && D.k === 'rel' && D.ref === it.id));
 }
 function overlaps(it, type) {
-  const sp = span(it);
+  /* Personen ohne Todesdatum zählen mit ihrer angenommenen Lebenszeit (wie auf der Zeitleiste) */
+  const sp = tlSpan(it);
   if (!sp) return [];
   const a0 = sp.s.a, a1 = sp.e ? sp.e.a : sp.s.a;
   return all().filter(o => o.id !== it.id && o.type === type).map(o => {
-    const q = span(o); if (!q) return null;
+    const q = tlSpan(o); if (!q) return null;
     const b0 = q.s.a, b1 = q.e ? q.e.a : q.s.a;
     const ov = Math.min(a1, b1) - Math.max(a0, b0);
-    return ov >= 0 ? { it: o, ov } : null;
-  }).filter(Boolean).sort((x, y) => startA(x.it) - startA(y.it));
+    return ov >= 0 ? { it: o, ov, open: !!((sp.e && sp.e.open) || (q.e && q.e.open)) } : null;
+  }).filter(Boolean).sort((x, y) => cmpA(x.it, y.it));
 }
 
 const groupOf = it => (it.group || '').trim() || TYPES[it.type].many;

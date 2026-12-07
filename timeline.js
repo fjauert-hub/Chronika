@@ -147,7 +147,8 @@ const TL = (() => {
     const has = all().length > 0;
     empty.hidden = has;
     if (!has && typeof emptyHtml === 'function') empty.innerHTML = emptyHtml();
-    draw();
+    /* sofort zeichnen: senkrechte und waagerechte Lage passen im selben Bild zusammen */
+    cancelAnimationFrame(raf); drawNow();
     if (smooth) setTimeout(() => content.classList.remove('smooth'), 320);
   }
 
