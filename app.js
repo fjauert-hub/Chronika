@@ -2,7 +2,7 @@
 /* Chronika – Oberfläche: Ansichten, Profile, Bearbeiten, Sync */
 const $ = s => document.querySelector(s);
 const ic = n => Icons.svg(n);
-const VERSION = 'Chronika v7';
+const VERSION = 'Chronika v8';
 
 const UI = { view: 'timeline', sel: null, q: '', etype: 'event', ed: null, open: {} };
 try { const v = localStorage.getItem('ch.ui.view'); if (v) UI.view = v; } catch (e) { /* privat */ }
@@ -94,7 +94,7 @@ function sideCounts() {
 /* ---------- Personen ---------- */
 function peopleHtml() {
   const list = search(UI.q, 'person');
-  let h = '<label class="searchfield">' + ic('search') + '<input id="q" type="search" placeholder="Personen suchen" value="' + esc(UI.q) + '" autocomplete="off"></label>';
+  let h = syncWarn() + '<label class="searchfield">' + ic('search') + '<input id="q" type="search" placeholder="Personen suchen" value="' + esc(UI.q) + '" autocomplete="off"></label>';
   if (!all().some(i => i.type === 'person')) return h + '<div class="card empty-card"><div class="big">' + ic('people') + '</div><h3>Noch keine Personen</h3><p class="muted">Lege eine Person an und baue nach und nach ein ausführliches Profil auf.</p><button class="btn primary" data-act="new" data-v="person">' + ic('plus') + 'Person anlegen</button></div>';
   if (!list.length) return h + '<p class="note center">Nichts gefunden.</p>';
   const groups = {};
@@ -108,7 +108,7 @@ function peopleHtml() {
 /* ---------- Epochen, Zeitabschnitte, Ereignisse ---------- */
 function entriesHtml() {
   const types = ['epoch', 'period', 'event'];
-  let h = '<div class="seg big">' + types.map(t => '<button data-act="etype" data-v="' + t + '" class="' + (UI.etype === t ? 'on' : '') + '">' + TYPES[t].many + '</button>').join('') + '</div>';
+  let h = syncWarn() + '<div class="seg big">' + types.map(t => '<button data-act="etype" data-v="' + t + '" class="' + (UI.etype === t ? 'on' : '') + '">' + TYPES[t].many + '</button>').join('') + '</div>';
   h += '<label class="searchfield">' + ic('search') + '<input id="q" type="search" placeholder="' + TYPES[UI.etype].many + ' suchen" value="' + esc(UI.q) + '" autocomplete="off"></label>';
   const list = search(UI.q, UI.etype);
   if (!list.length) h += UI.q ? '<p class="note center">Nichts gefunden.</p>' : '<p class="note center">Noch keine ' + TYPES[UI.etype].many + '.</p>';
@@ -510,14 +510,21 @@ const ago = t => {
   if (s < 86400) return 'vor ' + Math.round(s / 3600) + ' Std.';
   return new Date(t).toLocaleDateString('de-DE');
 };
+/* Warnhinweis, wenn die Daten nicht (mehr) im Repo gesichert werden */
+function syncWarn() {
+  if (!Sync.enabled()) return '<button class="card warnbar" data-act="syncsetup">' + ic('warn') + '<span class="grow">Daten nicht gesichert<small>Nur auf diesem Gerät gespeichert. Tippen, um den Sync einzurichten.</small></span>' + ic('chevRight') + '</button>';
+  if (Sync.state.error && Date.now() - Sync.state.last > 2 * 864e5) return '<button class="card warnbar" data-act="syncsetup">' + ic('warn') + '<span class="grow">' + (Sync.state.last ? 'Seit ' + Math.max(2, Math.floor((Date.now() - Sync.state.last) / 864e5)) + ' Tagen nicht gesichert' : 'Noch nie gesichert') + '<small>' + esc(Sync.state.error) + '. Tippen für Details.</small></span>' + ic('chevRight') + '</button>';
+  return '';
+}
 function syncUi() {
   const b = $('#syncBtn');
   if (b) {
-    b.hidden = !Sync.enabled();
-    b.innerHTML = ic(Sync.state.error && !Sync.state.busy ? 'warn' : 'sync');
-    b.classList.toggle('err', !!Sync.state.error && !Sync.state.busy);
+    const on = Sync.enabled();
+    b.hidden = false; b.dataset.act = on ? 'syncnow' : 'syncsetup';
+    b.innerHTML = ic(!on || (Sync.state.error && !Sync.state.busy) ? 'warn' : 'sync');
+    b.classList.toggle('err', !on || (!!Sync.state.error && !Sync.state.busy));
     b.classList.toggle('spin', !!Sync.state.busy);
-    b.title = Sync.state.error ? 'Sync-Fehler: ' + Sync.state.error : 'Synchronisieren (zuletzt ' + ago(Sync.state.last) + ')';
+    b.title = !on ? 'Nicht gesichert – Sync einrichten' : Sync.state.error ? 'Sync-Fehler: ' + Sync.state.error : 'Synchronisieren (zuletzt ' + ago(Sync.state.last) + ')';
   }
   const st = $('#syStatus');
   if (st) st.textContent = Sync.state.busy ? 'Synchronisiere …' : Sync.state.error ? 'Fehler: ' + Sync.state.error : 'Zuletzt: ' + ago(Sync.state.last);
@@ -606,6 +613,7 @@ document.addEventListener('click', e => {
     }
 
     case 'syncnow': Sync.now(true); break;
+    case 'syncsetup': UI.view = 'more'; render(); setTimeout(() => { const r = $('#syRepo'); if (r) { r.scrollIntoView({ block: 'center' }); r.focus(); } else { const s = $('#syStatus'); if (s) s.scrollIntoView({ block: 'center' }); } }, 30); break;
     case 'syncon': {
       const repo = $('#syRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, ''), tok = $('#syTok').value.trim();
       if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !tok) { toast('Bitte Repo (name/repo) und Token eingeben'); break; }
@@ -728,3 +736,21 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Sy
 window.addEventListener('online', () => { if (Sync.enabled()) Sync.now(false); });
 setInterval(syncUi, 30000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* egal */ });
+
+/* Neue Version: Sobald der Service Worker eine neue Fassung übernommen hat, einen Hinweis zeigen.
+   Beim Zurückkehren in die App und alle 30 Minuten wird nach Updates geschaut. */
+(function () {
+  if (!('serviceWorker' in navigator) || location.protocol.indexOf('http') !== 0) return;
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!had || document.getElementById('updBar')) return;
+    const b = document.createElement('button');
+    b.id = 'updBar'; b.className = 'glass'; b.setAttribute('role', 'status');
+    b.innerHTML = Icons.svg('sync') + '<span>Neue Version verfügbar</span><b>Neu laden</b>';
+    b.addEventListener('click', () => location.reload());
+    document.body.appendChild(b);
+  });
+  const check = () => navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => { /* offline */ });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  setInterval(check, 30 * 60 * 1000);
+})();

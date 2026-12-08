@@ -450,3 +450,20 @@ select { padding-right: 30px !important; background-image: url("data:image/svg+x
 /* Sheets mit Suchfeld oben verankern: feste Höhe, damit bei wenigen Treffern nichts nach unten hinter die Tastatur rutscht */
 #sheet .panel:has(input[type="search"]) { min-height: 88dvh; }
 #sheet.modal .panel:has(input[type="search"]), #sheet.modal.tall .panel { min-height: min(860px, calc(100dvh - 48px)); }
+
+/* Warnhinweis: Daten nicht gesichert (wie in Lingora und Kochkompass) */
+.warnbar { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; color: var(--label); background: color-mix(in srgb, var(--orange) 16%, var(--bg2)); }
+.warnbar > .ic:first-child { font-size: 22px; color: var(--orange); flex: none; }
+.warnbar > .ic:last-child { color: var(--label3); }
+.warnbar .grow { font-weight: 600; }
+.warnbar small { display: block; font-weight: 400; font-size: 13px; color: var(--label2); margin-top: 1px; }
+
+/* Hinweis auf neue Version */
+#updBar {
+  position: fixed; z-index: 4500; left: 50%; top: calc(var(--sat) + 10px); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 9px; height: 46px; padding: 0 7px 0 15px; border-radius: 999px;
+  font-size: 15px; font-weight: 500; color: var(--label); white-space: nowrap; animation: updin 0.45s var(--ease);
+}
+#updBar .ic { font-size: 18px; color: var(--tint); }
+#updBar b { background: var(--tint); color: var(--on-tint); border-radius: 999px; padding: 7px 13px; font-size: 14px; font-weight: 600; }
+@keyframes updin { from { opacity: 0; transform: translate(-50%, -14px); } }
